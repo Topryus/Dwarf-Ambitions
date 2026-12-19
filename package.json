@@ -1,0 +1,25 @@
+{
+  "name": "dwarf-ambitions",
+  "version": "1.0.0",
+  "description": "Dwarf Ambitions: Pluto cleans its neighborhood.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Topryus/Dwarf-Ambitions.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/Topryus/Dwarf-Ambitions/issues"
+  },
+  "homepage": "https://github.com/Topryus/Dwarf-Ambitions#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "type": "module"
+}

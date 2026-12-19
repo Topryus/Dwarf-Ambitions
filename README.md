@@ -1,27 +1,33 @@
-# Dwarf Ambitions (prototip)
+# Dwarf Ambitions
 
 *Clear the neighborhood. Earn your title.*
 
-2006'da Plüton gezegenlikten çıkarıldı, çünkü "yörüngesinin çevresini temizleyememişti". Kütlesi, kendi bölgesindeki diğer cisimlerin toplamının yalnızca ~0,07 katı. Bu oyunda Plüton bu durumu düzeltmeye çalışıyor.
+![Dwarf Ambitions](docs/screenshots/01_title.jpg)
 
-## Çalıştırma
-`index.html` dosyasını tarayıcıda aç. Kurulum yok, tek dosya.
+2006'da Plüton gezegenlikten çıkarıldı, çünkü "yörüngesinin çevresini temizleyememişti". Sen **Clyde**'sın, Plüton'un tek temizlikçisi. Drone'un **Venetia**'nın bir planı var: Plüton'u baştan sona yıka, yüzeye çökmüş taşları uzaya fırlat, IAU da kararını geri alsın.
 
-## Kontroller
-- **WASD / ok tuşları:** Plüton'u hareket ettir (nitrojen jetleri)
-- **Yakındaki bir cisme tıkla, geri çek, bırak:** sapan atışı
-- **Fare tekerleği:** yakınlaştırma · **U:** yükseltmeler · **Esc:** duraklat
+3D, üçüncü şahıs kameralı bir temizlik oyunu. Küçük, yuvarlak bir gezegenin üstünde yürüyorsun.
 
 ## Oynanış
-- **Yörünge Hâkimiyeti** = Plüton'un kütlesi / bölgedeki diğer her şeyin kütlesi. 1,00× olunca Plüton gezegen olur.
-- Cisimleri **sola, Güneş'e doğru** fırlat, kuyruklu yıldız olsunlar: ün (★) kazanırsın. Diğer kenarlara atılanlar derin kuşağa gider, daha az ün verir. Kenardan çıkmak için hız > 200 gerekir.
-- Küçük taşlara çarparak onları **yutarsın**. Kütlelerinin bir kısmı Plüton'a eklenir, gerisi buharlaşır.
-- **Neptün** düzenli aralıklarla geçer. Çekim alanına attığın cisimler ×2 ünle kuyruklu yıldız olur. Plüton, 3:2 rezonans sayesinde güvendedir.
-- Hızlı fırlatılan taşlar başka taşlara çarpınca parçalanır, yavaş çarpanlar birleşir.
-- Özel sakinler: Eris (Plüton'dan ağır), dönen Haumea (Spin Brake gerekir), Makemake, Gonggong, Quaoar, kardan adam Arrokoth.
-- İlerleme tarayıcıya (localStorage) otomatik kaydedilir.
+- **Basınçlı yıkama:** Plüton, Kuiper tozuna gömülü. Yıkadıkça gerçek yüzey ortaya çıkıyor: bej ovalar, koyu kırmızı Cthulhu bölgesi, kutuplardaki metan buzu ve en önemlisi **Plüton'un kalbi** (Tombaugh Regio). Kalbin batı yarısındaki Sputnik Planitia, konveksiyon hücreleriyle düz bir buz ovası.
+- **Tether (çekim ışını):** Taşları yakala, gücünü doldurup fırlat. Kaçış hızı 20. Daha yavaş atılan taş geri düşer ve düştüğü yeri yeniden kirletir.
+- **Göktaşları:** Komşular arada bir "uğrar". Yeni taş düşer, düştüğü yer de kirlenir.
+- **Karakterler:** Clyde (oyuncu), Venetia (yardımcı drone), Charon (gökyüzünde asılı duruyor, gelgit kilidi yüzünden hiç hareket etmiyor, laf sokuyor), Eris (telsizden taciz ediyor).
+- **Yükseltmeler (TAB):** Geniş Nozul, Basınç Pompası, Tether Bobini, Tutunma Botları, Nitrojen Jetpack.
+- **Hedef:** Mahalle Temizliği %97. Yüzey temizliğinin ve fırlatılan taşların toplamından hesaplanıyor.
 
-## Sonraki adımlar (fikir)
-- Prestij: Eris / Makemake / Ceres kampanyaları, her birinin kendine özgü fiziği
-- Neptün rezonansını kırma görevi (Triton engelleri)
-- Müzik ve ses tasarımı, Steam kabuğu (`desktop/` içindeki Electron + steamworks.js altyapısı)
+## Kontroller
+WASD hareket · Space zıpla (jetpack varsa havada basılı tut) · Fare: bakış
+Sol tık: sprey · Sağ tık: tether ile tut / bırak · Taş tutarken sol tıkı basılı tutup bırak: fırlat · TAB: yükseltmeler · Esc: duraklat
+
+İlerleme otomatik kaydedilir (localStorage).
+
+## Geliştirme
+- Kaynak: `src/main.js` (three.js) ve `src/index.template.html`
+- `npm install`, ardından `npm run build`: her şeyi tek dosya halinde `index.html`'e paketler. Tarayıcıda çift tıklayınca açılır, internet gerekmez.
+- Ekran görüntüleri: `docs/screenshots/`
+
+| | |
+|---|---|
+| ![](docs/screenshots/03_spraying.jpg) | ![](docs/screenshots/05b_closeup.jpg) |
+| ![](docs/screenshots/10_heart_aerial.jpg) | ![](docs/screenshots/08_escape.jpg) |
