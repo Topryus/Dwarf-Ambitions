@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dwarf Ambitions</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#04050b;overflow:hidden;font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:#e8ecff;user-select:none}
+canvas{display:block;cursor:crosshair}
+.panel{position:fixed;background:rgba(10,12,26,.78);border:1px solid #2a2f58;border-radius:10px;padding:10px 12px;font-size:13px;backdrop-filter:blur(3px)}
+#hud{top:12px;left:50%;transform:translateX(-50%);width:min(560px,88vw);text-align:center;pointer-events:none}
+#hud .lbl{display:flex;justify-content:space-between;font-size:12px;opacity:.85;margin-bottom:4px}
+#hud .big{font-size:20px;font-weight:700;letter-spacing:.5px}
+.bar{height:14px;background:#151831;border-radius:8px;overflow:hidden;border:1px solid #2c3160;position:relative;margin-top:4px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#b8734c,#f4d6a8);transition:width .3s}
+#stats{top:12px;left:12px;min-width:170px;line-height:1.6;pointer-events:none}
+#stats b{color:#ffd88a}
+#nep{top:12px;right:12px;min-width:170px;text-align:right;pointer-events:none}
+#nep.warn{border-color:#4c8dff;box-shadow:0 0 18px #2a62ff88}
+#log{bottom:12px;left:12px;width:min(460px,60vw);pointer-events:none;line-height:1.5;font-size:12.5px}
+#log div{opacity:.9}
+#log div:first-child{opacity:1;color:#fff}
+#shopBtn{bottom:12px;right:12px;cursor:pointer;font-weight:700;font-size:14px;padding:10px 16px}
+#shopBtn:hover{background:rgba(40,46,92,.9)}
+#shop{right:12px;bottom:60px;width:300px;display:none;max-height:70vh;overflow:auto}
+#shop h3{margin:2px 0 8px;font-size:15px}
+.up{border-top:1px solid #23284c;padding:8px 0;display:flex;gap:8px;align-items:center}
+.up .t{flex:1}
+.up .t div:first-child{font-weight:700}
+.up .t div:last-child{opacity:.7;font-size:12px}
+.up button{background:#2b3270;border:1px solid #4a54a8;color:#fff;border-radius:7px;padding:6px 8px;cursor:pointer;min-width:74px;font-weight:700}
+.up button:disabled{opacity:.35;cursor:default}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(8,10,26,.72),rgba(2,3,8,.94));z-index:10}
+.card{max-width:620px;text-align:center;padding:24px}
+.card h1{font-size:clamp(40px,8vw,78px);margin:0;letter-spacing:4px;background:linear-gradient(180deg,#fff2dc,#c98a5e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card .tag{font-size:18px;opacity:.85;margin:6px 0 22px;font-style:italic}
+.card p{opacity:.8;line-height:1.55}
+.card .btns{margin:22px 0}
+.card button{background:#2b3270;border:1px solid #5b66c8;color:#fff;border-radius:9px;padding:11px 26px;margin:0 6px;font-size:16px;font-weight:700;cursor:pointer}
+.card button:hover{background:#3a43a0}
+.keys{font-size:13px;opacity:.65}
+.stamp{display:inline-block;border:4px solid #e04a3a;color:#e04a3a;font-weight:900;font-size:34px;padding:4px 16px;transform:rotate(-8deg);letter-spacing:3px;margin:10px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="panel">
+  <div class="lbl"><span>ORBITAL DOMINANCE</span><span>Planet at 1.00×</span></div>
+  <div class="big" id="domTxt">0.07×</div>
+  <div class="bar"><div class="fill" id="domFill"></div></div>
+</div>
+<div id="stats" class="panel"></div>
+<div id="nep" class="panel"></div>
+<div id="log" class="panel"></div>
+<div id="shopBtn" class="panel">Upgrades (U)</div>
+<div id="shop" class="panel"><h3>Upgrades</h3><div id="shopList"></div></div>
+
+<div id="title" class="overlay">
+  <div class="card">
+    <h1>DWARF AMBITIONS</h1>
+    <div class="tag">Clear the neighborhood. Earn your title.</div>
+    <p>In 2006, Pluto was demoted because it had not <b>"cleared the neighborhood around its orbit."</b><br>
+    Its mass is only about <b>0.07×</b> that of everything else in its zone. Earth's is about 1.7 million×.<br>
+    Pluto would like a word.</p>
+    <div class="btns"><button id="btnContinue" style="display:none">Continue</button><button id="btnNew">New Game</button></div>
+    <div class="keys">WASD / Arrows: move Pluto &nbsp;·&nbsp; Click + drag a nearby object, then release: slingshot<br>
+    Mouse wheel: zoom &nbsp;·&nbsp; U: upgrades &nbsp;·&nbsp; Esc: pause<br>
+    Fling objects <b>left, toward the Sun</b>, to turn them into comets (fame). Neptune passes by sometimes. Use it.</div>
+  </div>
+</div>
+
+<div id="win" class="overlay" style="display:none">
+  <div class="card">
+    <div style="opacity:.7;letter-spacing:3px">INTERNATIONAL ASTRONOMICAL UNION · NOTICE</div>
+    <h1 style="font-size:48px;margin-top:10px">NEIGHBORHOOD CLEARED</h1>
+    <div class="stamp">PLANET</div>
+    <p>Pluto now dominates its orbital zone.<br>Status: <b>Planet</b> <i>(pending paperwork, a vote, and Eris's lawyers)</i>.</p>
+    <p style="opacity:.6">Prototype ends here. Next up: Eris, Makemake and Ceres want their own campaigns.</p>
+    <div class="btns"><button id="btnKeep">Keep clearing</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------- setup ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let DPR = 1, VW = 0, VH = 0;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight;
+  cv.width = VW * DPR; cv.height = VH * DPR; cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+}
+addEventListener('resize', resize); resize();
+
+const W = 4000, H = 2600;          // neighborhood size (world units)
+const G = 7e5;                   // gameplay gravity constant
+const ESC = 200;                   // escape speed at the edges
+const NEP_R = 230, NEP_X = -120, NEP_G = 2.6e7, NEP_EVERY = 70, NEP_DUR = 20;
+const SAVE_KEY = 'dwarfAmbitions.save.v1';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const radOf = m => 6 + 38 * Math.cbrt(m);
+const $ = id => document.getElementById(id);
+
+const SPECIALS = {
+  Eris:     { m: 1.27,  col: '#e4e9f2', x: 3500, y: 2150, lines: [
+    "I'm heavier than you. Just saying.", "The IAU called. They said no.", "Nice orbit. Shame about it."] },
+  Haumea:   { m: 0.31,  col: '#f2f6ff', x: 3300, y: 450, spin: true, lines: [
+    "Can't stop, I spin every four hours!", "Wheee! Grab me? You can't!", "I'm an egg. A fast egg."] },
+  Makemake: { m: 0.24,  col: '#d8a06e', x: 900,  y: 500, lines: [
+    "I was named after a god. You were named after a dog's... no wait.", "I was here first. Probably.", "Leave me alone, I'm reddish and busy."] },
+  Gonggong: { m: 0.13,  col: '#c9776a', x: 2800, y: 1900, lines: [
+    "Took them years to name me. Show some respect.", "I have a moon too, you know."] },
+  Quaoar:   { m: 0.09,  col: '#b98b76', x: 1300, y: 2100, lines: [
+    "I have rings. Do YOU have rings?", "Rings this far out? Yes. Deal with it."] },
+  Arrokoth: { m: 0.002, col: '#b45a3c', x: 350,  y: 2300, snowman: true, lines: [
+    "Two lobes. One snowman. Zero plans to leave.", "New Horizons took our picture once. We were famous."] },
+};
+
+const UPG = [
+  { id: 'reach',    name: 'Tidal Tether',    desc: 'Grab objects from farther away.',        base: 50,  max: 8 },
+  { id: 'power',    name: 'Slingshot Power', desc: 'Fling harder. Edges need speed 200.',    base: 40,  max: 8 },
+  { id: 'grip',     name: 'Gravity Grip',    desc: 'Grab heavier neighbors.',                base: 90,  max: 8 },
+  { id: 'jets',     name: 'Nitrogen Jets',   desc: 'Pluto moves faster.',                    base: 35,  max: 6 },
+  { id: 'appetite', name: 'Icy Appetite',    desc: 'Swallow bigger objects on contact.',     base: 80,  max: 8 },
+  { id: 'charon',   name: 'Charon Sweep',    desc: 'Charon swallows small debris for you.',  base: 160,  max: 5 },
+  { id: 'brake',    name: 'Spin Brake',      desc: 'Lets you grab fast-spinning Haumea.',    base: 400, max: 1 },
+];
+
+// ---------- state ----------
+let S, P, objs, parts, grabbed = null, hover = null, nep = null, paused = true, started = false;
+let cam = { x: W / 2, y: H / 2 }, zoomMul = 1, mouse = { x: 0, y: 0, down: false };
+const keys = {};
+const bubbles = [];   // {obj, text, t}
+const logLines = [];
+
+function makeShape(o) {
+  const n = 9 + (Math.random() * 5 | 0); o.shape = [];
+  for (let i = 0; i < n; i++) o.shape.push(0.78 + Math.random() * 0.3);
+  o.rot = Math.random() * 6.28; o.spinRate = rnd(-0.6, 0.6);
+  if (!o.col) { const k = Math.random(); o.col = k < .4 ? '#8f8a96' : k < .7 ? '#a7a3b8' : k < .85 ? '#9c7d6c' : '#c4d2e6'; }
+}
+function mkObj(x, y, m, extra) {
+  const o = Object.assign({ x, y, vx: rnd(-12, 12), vy: rnd(-12, 12), m, r: radOf(m), talkT: rnd(2, 10) }, extra || {});
+  makeShape(o); return o;
+}
+function newGame() {
+  S = { fame: 0, up: {}, won: false, t: 0, nextNep: 45, nextSpawn: 25, comets: 0, swallowed: 0 };
+  UPG.forEach(u => S.up[u.id] = 0);
+  P = { x: W / 2, y: H / 2, vx: 0, vy: 0, m: 1, ca: 0 };
+  objs = []; parts = []; nep = null; grabbed = null;
+  const far = (x, y) => Math.hypot(x - P.x, y - P.y) > 320;
+  for (const [name, d] of Object.entries(SPECIALS)) objs.push(mkObj(d.x, d.y, d.m, { name, col: d.col, special: true }));
+  let placed = 0;
+  while (placed < 230) {
+    const x = rnd(60, W - 60), y = rnd(60, H - 60);
+    if (!far(x, y)) continue;
+    objs.push(mkObj(x, y, placed < 185 ? rnd(0.004, 0.04) : rnd(0.1, 0.5))); placed++;
+  }
+  logLines.length = 0;
+  log("The IAU says Pluto hasn't cleared its neighborhood. Let's fix that.");
+  log("Tip: swallow tiny rocks by bumping into them. Too weak to fling out yet? Use Neptune's passes.");
+  log("Drag a rock back and release to sling it. Fling it LEFT, fast, to make a comet.");
+}
+function save() {
+  if (!S) return;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ S, P, objs: objs.map(o => ({
+      x: o.x, y: o.y, vx: o.vx, vy: o.vy, m: o.m, name: o.name, special: o.special, col: o.col })) }));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!d) return false;
+    S = d.S; P = d.P; parts = []; nep = null; grabbed = null;
+    UPG.forEach(u => { if (S.up[u.id] == null) S.up[u.id] = 0; });
+    objs = d.objs.map(o => mkObj(o.x, o.y, o.m, o));
+    logLines.length = 0; log("Welcome back. The neighborhood is still messy.");
+    return true;
+  } catch (e) { return false; }
+}
+
+// ---------- derived stats ----------
+function plutoR() { return radOf(P.m) + 6; }
+function stat() {
+  const u = S.up;
+  return {
+    reach: 170 + 45 * u.reach + plutoR(),
+    fling: 245 + 60 * u.power,
+    grip: 0.12 * Math.pow(1.45, u.grip) * Math.sqrt(P.m),
+    thrust: 320 + 90 * u.jets,
+    vmax: 200 + 45 * u.jets,
+    absorb: (0.05 + 0.03 * u.appetite) * Math.sqrt(P.m),
+    charon: u.charon ? 0.015 * u.charon * Math.sqrt(P.m) : 0,
+  };
+}
+function othersMass() { let s = 0; for (const o of objs) s += o.m; return s; }
+function dominance() { const s = othersMass(); return s <= 1e-9 ? 99 : P.m / s; }
+function charonPos() { const d = plutoR() + 60; return { x: P.x + Math.cos(P.ca) * d, y: P.y + Math.sin(P.ca) * d, r: 18 + plutoR() * 0.18 }; }
+
+// ---------- audio ----------
+let AC = null;
+function tone(f1, f2, dur, type, vol) {
+  if (!AC) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+  g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur);
+}
+function noise(dur, vol, hp) {
+  if (!AC) return;
+  const n = AC.sampleRate * dur | 0, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
+  f.type = 'highpass'; f.frequency.value = hp || 400; s.buffer = b; g.gain.value = vol || 0.08;
+  s.connect(f).connect(g).connect(AC.destination); s.start();
+}
+
+// ---------- log & bubbles ----------
+function log(t) {
+  logLines.unshift(t); if (logLines.length > 5) logLines.pop();
+  $('log').innerHTML = logLines.map(l => `<div>${l}</div>`).join('');
+}
+function say(o, text) { bubbles.push({ obj: o, text, t: 4.5 }); log(`<b>${o.name}:</b> "${text}"`); }
+
+// ---------- particles ----------
+function burst(x, y, n, col, sp) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, s = Math.random() * (sp || 120);
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(0.5, 1.2), max: 1.2, col });
+  }
+}
+
+// ---------- clearing events ----------
+function fameFor(o, mult) { return Math.max(1, Math.ceil(o.m * 150 * mult * (o.special ? 3 : 1))); }
+function clearObj(o, how) {
+  o.dead = true;
+  if (grabbed === o) grabbed = null;
+  let f = 0;
+  const credit = how === 'swallow' || o.tag > 0;
+  if (how !== 'swallow' && !credit) { burst(Math.max(0, o.x), o.y, 6, '#888', 60); return; }
+  if (how === 'comet') {
+    f = fameFor(o, nep ? 2 : 1); S.comets++;
+    burst(Math.max(0, o.x), o.y, 18, '#9fd8ff', 160); noise(0.5, 0.06, 900);
+    if (o.special || f >= 40) log(`☄️ ${o.name || 'A rock'} became a comet${nep ? ' (Neptune assist ×2)' : ''}! +${f} fame`);
+  } else if (how === 'deep') {
+    f = Math.ceil(fameFor(o, 1) * 0.4);
+    burst(o.x, o.y, 10, '#c9c2ff', 100); tone(300, 120, 0.25, 'triangle', 0.05);
+    if (o.special) log(`${o.name} was flung into the deep belt. +${f} fame`);
+  } else if (how === 'swallow') {
+    P.m += o.m * 0.35; S.swallowed++;   // most of it vaporizes on impact f = Math.max(1, Math.ceil(o.m * 40 * (o.special ? 3 : 1)));
+    burst(o.x, o.y, 8, '#f4d6a8', 70); tone(320, 760, 0.12, 'sine', 0.06);
+    if (o.special) log(`Pluto swallowed ${o.name}! Mass +${(o.m * 0.35).toFixed(2)}`);
+  }
+  S.fame += f;
+}
+function shatter(o, list) {
+  if (o.special || o.dead) return 0;
+  o.dead = true; if (grabbed === o) grabbed = null;
+  burst(o.x, o.y, 14, '#bbb', 140);
+  if (o.m < 0.012) return o.m;               // all dust, cleared
+  const keep = o.m * 0.8;
+  for (let i = 0; i < 3; i++) {
+    const a = Math.random() * 6.28, n = mkObj(o.x + Math.cos(a) * o.r * .6, o.y + Math.sin(a) * o.r * .6, keep / 3, { col: o.col });
+    n.vx = o.vx * 0.5 + Math.cos(a) * 60; n.vy = o.vy * 0.5 + Math.sin(a) * 60; n.tag = o.tag || 0; n.flung = 0.4; list.push(n);
+  }
+  return o.m * 0.2;
+}
+
+// ---------- input ----------
+function toWorld(sx, sy) { const z = zoom(); return { x: (sx - VW / 2) / z + cam.x, y: (sy - VH / 2) / z + cam.y }; }
+function zoom() { return Math.max(0.3, Math.min(2.2, Math.min(VW, VH) / 1250 * zoomMul)); }
+function pick(wx, wy) {
+  const st = stat(); let best = null, bd = 1e9;
+  for (const o of objs) {
+    const d = Math.hypot(o.x - wx, o.y - wy);
+    if (d < o.r + 14 / zoom() && d < bd && Math.hypot(o.x - P.x, o.y - P.y) <= st.reach + o.r) { best = o; bd = d; }
+  }
+  return best;
+}
+cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+cv.addEventListener('mousedown', e => {
+  if (paused) return;
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {} }
+  mouse.down = true; const w = toWorld(e.clientX, e.clientY), o = pick(w.x, w.y);
+  if (!o) return;
+  const st = stat();
+  if (o.name === 'Haumea' && !S.up.brake) { say(o, SPECIALS.Haumea.lines[1]); tone(200, 120, 0.2, 'square', 0.04); return; }
+  if (o.m > st.grip) { log(`Too heavy to grab (${o.m.toFixed(2)} > ${st.grip.toFixed(2)}). Upgrade Gravity Grip or gain mass.`); tone(180, 110, 0.2, 'square', 0.04); return; }
+  grabbed = o; tone(500, 650, 0.08, 'sine', 0.05);
+});
+addEventListener('mouseup', () => {
+  mouse.down = false;
+  if (!grabbed) return;
+  const o = grabbed, w = toWorld(mouse.x, mouse.y), st = stat();
+  let vx = (o.x - w.x) * 2.6, vy = (o.y - w.y) * 2.6; const s = Math.hypot(vx, vy);
+  if (s > st.fling) { vx *= st.fling / s; vy *= st.fling / s; }
+  o.vx = P.vx * 0.5 + vx; o.vy = P.vy * 0.5 + vy; o.flung = 1.5; o.tag = 12;
+  grabbed = null; tone(700, 260, 0.18, 'sawtooth', 0.04);
+});
+cv.addEventListener('wheel', e => { zoomMul = Math.max(0.4, Math.min(2.2, zoomMul * (e.deltaY > 0 ? 0.9 : 1.1))); e.preventDefault(); }, { passive: false });
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyU' && started) toggleShop();
+  if (e.code === 'Escape' && started) setPaused(!paused);
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+// ---------- shop ----------
+function toggleShop(force) {
+  const el = $('shop'); const show = force != null ? force : el.style.display !== 'block';
+  el.style.display = show ? 'block' : 'none'; if (show) renderShop();
+}
+$('shopBtn').onclick = () => toggleShop();
+function cost(u) { return Math.round(u.base * Math.pow(1.75, S.up[u.id])); }
+function renderShop() {
+  $('shopList').innerHTML = UPG.map(u => {
+    const lv = S.up[u.id], maxed = lv >= u.max, c = cost(u);
+    return `<div class="up"><div class="t"><div>${u.name} <span style="opacity:.6">${u.max > 1 ? `Lv ${lv}/${u.max}` : (lv ? '✓' : '')}</span></div><div>${u.desc}</div></div>
+      <button data-id="${u.id}" ${maxed || S.fame < c ? 'disabled' : ''}>${maxed ? 'MAX' : c + ' ★'}</button></div>`;
+  }).join('');
+  $('shopList').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const u = UPG.find(x => x.id === b.dataset.id), c = cost(u);
+    if (S.fame >= c && S.up[u.id] < u.max) { S.fame -= c; S.up[u.id]++; tone(440, 880, 0.2, 'triangle', 0.06); log(`Upgraded ${u.name}.`); renderShop(); }
+  });
+}
+
+// ---------- update ----------
+function update(dt) {
+  S.t += dt;
+  const st = stat(), pr = plutoR();
+  // Pluto movement
+  let ax = 0, ay = 0;
+  if (keys.KeyA || keys.ArrowLeft) ax -= 1; if (keys.KeyD || keys.ArrowRight) ax += 1;
+  if (keys.KeyW || keys.ArrowUp) ay -= 1; if (keys.KeyS || keys.ArrowDown) ay += 1;
+  const al = Math.hypot(ax, ay) || 1;
+  P.vx += ax / al * st.thrust * dt; P.vy += ay / al * st.thrust * dt;
+  if (ax || ay) { if (Math.random() < 0.6) parts.push({ x: P.x - ax / al * pr, y: P.y - ay / al * pr, vx: -ax / al * 90 + rnd(-20, 20), vy: -ay / al * 90 + rnd(-20, 20), life: 0.5, max: 0.5, col: '#dff3ff' }); }
+  const ps = Math.hypot(P.vx, P.vy); if (ps > st.vmax) { P.vx *= st.vmax / ps; P.vy *= st.vmax / ps; }
+  P.vx *= Math.exp(-1.4 * dt); P.vy *= Math.exp(-1.4 * dt);
+  P.x += P.vx * dt; P.y += P.vy * dt;
+  if (P.x < pr) { P.x = pr; P.vx = Math.abs(P.vx) * 0.4; } if (P.x > W - pr) { P.x = W - pr; P.vx = -Math.abs(P.vx) * 0.4; }
+  if (P.y < pr) { P.y = pr; P.vy = Math.abs(P.vy) * 0.4; } if (P.y > H - pr) { P.y = H - pr; P.vy = -Math.abs(P.vy) * 0.4; }
+  P.ca += dt * 0.9;
+  const C = charonPos();
+
+  // Neptune pass
+  if (!nep) {
+    S.nextNep -= dt;
+    if (S.nextNep <= 0) { nep = { t: 0 }; log("🔵 Neptune is passing! Fling things into its pull for double fame."); tone(90, 60, 1.2, 'sine', 0.12); }
+  } else {
+    nep.t += dt;
+    if (nep.t >= NEP_DUR) { nep = null; S.nextNep = NEP_EVERY; log("Neptune moved on. The 3:2 resonance kept Pluto safe, as always."); }
+  }
+  const nepY = nep ? -500 + (H + 1000) * (nep.t / NEP_DUR) : 0;
+
+  // new neighbors drift in
+  S.nextSpawn -= dt;
+  if (S.nextSpawn <= 0) {
+    S.nextSpawn = rnd(18, 26);
+    const o = mkObj(W - 30, rnd(100, H - 100), Math.random() < 0.75 ? rnd(0.004, 0.04) : rnd(0.08, 0.3));
+    o.vx = rnd(-40, -15); objs.push(o); log("A new neighbor drifted in from the outer belt. Rude.");
+  }
+
+  // objects
+  const born = [];
+  for (const o of objs) {
+    if (o.dead) continue;
+    if (o === grabbed) {
+      // held in the tether: ride along with Pluto
+      o.vx = P.vx; o.vy = P.vy; o.x += o.vx * dt; o.y += o.vy * dt;
+      if (Math.hypot(o.x - P.x, o.y - P.y) > st.reach * 1.25 + o.r) grabbed = null;
+      continue;
+    }
+    let dx = P.x - o.x, dy = P.y - o.y, r2 = dx * dx + dy * dy, r = Math.sqrt(r2);
+    const infl = 650 * Math.cbrt(P.m);
+    if (r < infl) { const a = G * P.m / (r2 + 2500) * (1 - r / infl); o.vx += dx / r * a * dt; o.vy += dy / r * a * dt; }
+    const cdx = C.x - o.x, cdy = C.y - o.y, cr2 = cdx * cdx + cdy * cdy, cr = Math.sqrt(cr2);
+    if (cr < 300) { const a = G * 0.12 / (cr2 + 900); o.vx += cdx / cr * a * dt; o.vy += cdy / cr * a * dt; }
+    if (nep) {
+      const ndx = NEP_X - o.x, ndy = nepY - o.y, nr2 = ndx * ndx + ndy * ndy, nr = Math.sqrt(nr2);
+      if (nr < 800) { const a = NEP_G / (nr2 + 40000); o.vx += ndx / nr * a * dt; o.vy += ndy / nr * a * dt; }
+      if (nr < NEP_R + o.r) { clearObj(o, 'comet'); continue; }
+    }
+    o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.spinRate * dt * (o.name === 'Haumea' && !S.up.brake ? 12 : 1);
+    if (o.flung) o.flung = Math.max(0, o.flung - dt);
+    if (o.tag) o.tag = Math.max(0, o.tag - dt);
+    // edges
+    const sp = Math.hypot(o.vx, o.vy);
+    if (o.x < 0) { if (sp > ESC) { clearObj(o, 'comet'); continue; } o.x = 0; o.vx = Math.abs(o.vx) * 0.6; }
+    if (o.x > W) { if (sp > ESC) { clearObj(o, 'deep'); continue; } o.x = W; o.vx = -Math.abs(o.vx) * 0.6; }
+    if (o.y < 0) { if (sp > ESC) { clearObj(o, 'deep'); continue; } o.y = 0; o.vy = Math.abs(o.vy) * 0.6; }
+    if (o.y > H) { if (sp > ESC) { clearObj(o, 'deep'); continue; } o.y = H; o.vy = -Math.abs(o.vy) * 0.6; }
+    // Pluto contact
+    if (r < pr + o.r) {
+      if (o.m <= st.absorb) { clearObj(o, 'swallow'); continue; }
+      const nx = -dx / r, ny = -dy / r, ov = pr + o.r - r;
+      o.x += nx * ov; o.y += ny * ov;
+      const rv = (o.vx - P.vx) * nx + (o.vy - P.vy) * ny;
+      if (rv < 0) { o.vx -= 1.5 * rv * nx; o.vy -= 1.5 * rv * ny; const k = Math.min(0.5, o.m / P.m) * 0.5; P.vx += rv * nx * k; P.vy += rv * ny * k; }
+    }
+    // Charon contact
+    if (cr < C.r + o.r) {
+      if (st.charon && o.m <= st.charon) { clearObj(o, 'swallow'); continue; }
+      const nx = -cdx / cr, ny = -cdy / cr; o.x += nx * (C.r + o.r - cr); o.y += ny * (C.r + o.r - cr);
+      const rv = o.vx * nx + o.vy * ny; if (rv < 0) { o.vx -= 1.6 * rv * nx; o.vy -= 1.6 * rv * ny; }
+    }
+    // chatter
+    if (o.special) {
+      o.talkT -= dt;
+      if (o.talkT <= 0 && r < 420) { const L = SPECIALS[o.name].lines; say(o, L[Math.random() * L.length | 0]); o.talkT = rnd(14, 24); }
+    }
+  }
+  // object-object collisions
+  for (let i = 0; i < objs.length; i++) {
+    const a = objs[i]; if (a.dead || a === grabbed) continue;
+    for (let j = i + 1; j < objs.length; j++) {
+      const b = objs[j]; if (b.dead || b === grabbed) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r;
+      if (dx * dx + dy * dy >= rr * rr) continue;
+      const d = Math.sqrt(dx * dx + dy * dy) || 0.01, nx = dx / d, ny = dy / d;
+      const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rv >= 0) { const push = (rr - d) / 2; a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push; continue; }
+      const speed = Math.hypot(b.vx - a.vx, b.vy - a.vy);
+      if (speed > 150 && (a.flung || b.flung)) {
+        if (a.tag || b.tag) a.tag = b.tag = Math.max(a.tag || 0, b.tag || 0);   // chain reactions earn credit
+        const dust = shatter(a, born) + shatter(b, born);
+        if (dust > 0 && a.tag) { const f = Math.max(1, Math.ceil(dust * 80)); S.fame += f; noise(0.25, 0.07, 300); }
+        if (!a.dead || !b.dead) { const im = 1 / a.m + 1 / b.m, jv = -1.6 * rv / im; a.vx -= jv / a.m * nx; a.vy -= jv / a.m * ny; b.vx += jv / b.m * nx; b.vy += jv / b.m * ny; }
+        continue;
+      }
+      if (speed < 45 && (a.flung || b.flung) && !a.special && !b.special) {
+        // gentle bump: the two rocks stick together
+        const m = a.m + b.m; a.vx = (a.vx * a.m + b.vx * b.m) / m; a.vy = (a.vy * a.m + b.vy * b.m) / m;
+        a.x = (a.x * a.m + b.x * b.m) / m; a.y = (a.y * a.m + b.y * b.m) / m; a.m = m; a.r = radOf(m); b.dead = true;
+        if (grabbed === b) grabbed = null; continue;
+      }
+      const im = 1 / a.m + 1 / b.m, jv = -1.7 * rv / im;
+      a.vx -= jv / a.m * nx; a.vy -= jv / a.m * ny; b.vx += jv / b.m * nx; b.vy += jv / b.m * ny;
+      const push = (rr - d) / 2; a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+    }
+  }
+  if (born.length || objs.some(o => o.dead)) objs = objs.filter(o => !o.dead).concat(born);
+
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  for (const b of bubbles) b.t -= dt;
+  for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].t <= 0 || bubbles[i].obj.dead) bubbles.splice(i, 1);
+
+  if (!S.won && dominance() >= 1) { S.won = true; save(); setTimeout(() => { setPaused(true, true); $('win').style.display = 'flex'; tone(330, 660, 0.8, 'triangle', 0.1); }, 400); }
+
+  // camera
+  cam.x += (P.x - cam.x) * Math.min(1, dt * 4); cam.y += (P.y - cam.y) * Math.min(1, dt * 4);
+  const w = toWorld(mouse.x, mouse.y); hover = grabbed ? null : pick(w.x, w.y);
+}
+
+// ---------- render ----------
+const stars = [0, 1, 2].map(l => Array.from({ length: 220 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * (l + 1) * 0.7 + 0.3, a: Math.random() * 0.6 + 0.2 })));
+function drawStars() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
+  // faint warm glow from the Sun's direction (left)
+  const g = ctx.createLinearGradient(0, 0, VW * 0.5, 0); g.addColorStop(0, 'rgba(255,200,120,0.07)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  stars.forEach((layer, l) => {
+    const par = 0.05 + l * 0.08;
+    for (const s of layer) {
+      const x = ((s.x * VW * 1.5 - cam.x * par) % VW + VW) % VW, y = ((s.y * VH * 1.5 - cam.y * par) % VH + VH) % VH;
+      ctx.globalAlpha = s.a; ctx.fillStyle = '#fff'; ctx.fillRect(x, y, s.s, s.s);
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+function worldTf() { const z = zoom(); ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (VW / 2 - cam.x * z), DPR * (VH / 2 - cam.y * z)); return z; }
+function drawRock(o, z) {
+  ctx.save(); ctx.translate(o.x, o.y);
+  const sp = Math.hypot(o.vx, o.vy);
+  if (sp > ESC) { // comet-ish tail
+    const tx = -o.vx / sp, ty = -o.vy / sp, L = o.r * 2 + sp * 0.4;
+    const g = ctx.createLinearGradient(0, 0, tx * L, ty * L); g.addColorStop(0, 'rgba(160,215,255,0.55)'); g.addColorStop(1, 'rgba(160,215,255,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = o.r * 1.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(tx * L, ty * L); ctx.stroke();
+  }
+  ctx.rotate(o.rot);
+  if (o.name === 'Haumea') {
+    ctx.fillStyle = o.col; ctx.beginPath(); ctx.ellipse(0, 0, o.r * 1.5, o.r * 0.75, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#c75a5a88'; ctx.beginPath(); ctx.arc(o.r * 0.5, 0, o.r * 0.25, 0, 6.28); ctx.fill();
+  } else if (o.name === 'Arrokoth') {
+    const s = Math.max(o.r, 10);
+    ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(-s * 0.55, 0, s * 0.75, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(s * 0.6, 0, s * 0.55, 0, 6.28); ctx.fill();
+  } else if (o.special) {
+    ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(0, 0, o.r, 0, 6.28); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.arc(o.r * 0.3, o.r * 0.2, o.r * 0.35, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(-o.r * 0.4, -o.r * 0.3, o.r * 0.18, 0, 6.28); ctx.fill();
+  } else {
+    ctx.fillStyle = o.col; ctx.beginPath();
+    const n = o.shape.length;
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283, rr = o.r * o.shape[i]; i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5 / z; ctx.stroke();
+  }
+  ctx.restore();
+  if (o.special) {
+    ctx.fillStyle = 'rgba(232,236,255,0.75)'; ctx.font = `${12 / z}px system-ui`; ctx.textAlign = 'center';
+    ctx.fillText(o.name, o.x, o.y + Math.max(o.r, 10) * (o.name === 'Haumea' ? 1.1 : 1) + 16 / z);
+  }
+}
+function drawPluto(z) {
+  const pr = plutoR(), C = charonPos();
+  // Charon
+  ctx.fillStyle = '#9d9ba3'; ctx.beginPath(); ctx.arc(C.x, C.y, C.r, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#7a3a2e'; ctx.beginPath(); ctx.arc(C.x, C.y - C.r * 0.55, C.r * 0.45, 0, 6.28); ctx.fill(); // Mordor Macula
+  if (S.up.charon) { ctx.strokeStyle = 'rgba(160,220,255,0.35)'; ctx.lineWidth = 2 / z; ctx.beginPath(); ctx.arc(C.x, C.y, C.r + 6, 0, 6.28); ctx.stroke(); }
+  // Pluto body
+  const g = ctx.createRadialGradient(P.x - pr * 0.35, P.y - pr * 0.35, pr * 0.2, P.x, P.y, pr);
+  g.addColorStop(0, '#e9c9a4'); g.addColorStop(1, '#9a6b4b');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, pr, 0, 6.28); ctx.fill();
+  // the heart (Tombaugh Regio)
+  const hx = P.x - pr * 0.2, hy = P.y + pr * 0.3, hs = pr * 0.42;
+  ctx.fillStyle = '#fbf0dd'; ctx.beginPath();
+  ctx.moveTo(hx, hy + hs * 0.9);
+  ctx.bezierCurveTo(hx - hs * 1.3, hy + hs * 0.1, hx - hs * 0.7, hy - hs * 0.9, hx, hy - hs * 0.3);
+  ctx.bezierCurveTo(hx + hs * 0.7, hy - hs * 0.9, hx + hs * 1.3, hy + hs * 0.1, hx, hy + hs * 0.9);
+  ctx.fill();
+  // eyes that follow the mouse
+  const w = toWorld(mouse.x, mouse.y), ea = Math.atan2(w.y - P.y, w.x - P.x);
+  for (const s of [-1, 1]) {
+    const ex = P.x + s * pr * 0.28, ey = P.y - pr * 0.25;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex, ey, pr * 0.14, pr * 0.18, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#1b1420'; ctx.beginPath(); ctx.arc(ex + Math.cos(ea) * pr * 0.06, ey + Math.sin(ea) * pr * 0.08, pr * 0.075, 0, 6.28); ctx.fill();
+  }
+  // determined brows
+  ctx.strokeStyle = '#5a3a28'; ctx.lineWidth = Math.max(2 / z, pr * 0.05); ctx.lineCap = 'round';
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(P.x + s * pr * 0.42, P.y - pr * 0.5); ctx.lineTo(P.x + s * pr * 0.14, P.y - pr * 0.42); ctx.stroke(); }
+}
+function render() {
+  drawStars();
+  const z = worldTf(), st = S ? stat() : null;
+  if (!S) return;
+  // neighborhood bounds
+  ctx.lineWidth = 3 / z; ctx.setLineDash([18 / z, 14 / z]); ctx.strokeStyle = 'rgba(140,150,220,0.25)'; ctx.strokeRect(0, 0, W, H); ctx.setLineDash([]);
+  const sg = ctx.createLinearGradient(0, 0, 160, 0); sg.addColorStop(0, 'rgba(255,190,110,0.22)'); sg.addColorStop(1, 'rgba(255,190,110,0)');
+  ctx.fillStyle = sg; ctx.fillRect(0, 0, 160, H);
+  ctx.save(); ctx.translate(40, H / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = 'rgba(255,210,150,0.55)'; ctx.font = `bold ${22 / z}px system-ui`; ctx.textAlign = 'center';
+  ctx.fillText('←  TO THE SUN  ·  fling here to make comets', 0, 0); ctx.restore();
+  // Neptune
+  if (nep) {
+    const ny = -500 + (H + 1000) * (nep.t / NEP_DUR);
+    const ng = ctx.createRadialGradient(NEP_X, ny, NEP_R * 0.5, NEP_X, ny, 800);
+    ng.addColorStop(0, 'rgba(70,120,255,0.25)'); ng.addColorStop(1, 'rgba(70,120,255,0)');
+    ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(NEP_X, ny, 800, 0, 6.28); ctx.fill();
+    const nb = ctx.createRadialGradient(NEP_X + 60, ny - 60, 20, NEP_X, ny, NEP_R);
+    nb.addColorStop(0, '#7fb2ff'); nb.addColorStop(1, '#2443b8');
+    ctx.fillStyle = nb; ctx.beginPath(); ctx.arc(NEP_X, ny, NEP_R, 0, 6.28); ctx.fill();
+  }
+  // reach ring
+  if (hover || grabbed) { ctx.strokeStyle = 'rgba(244,214,168,0.18)'; ctx.lineWidth = 2 / z; ctx.beginPath(); ctx.arc(P.x, P.y, st.reach, 0, 6.28); ctx.stroke(); }
+  for (const o of objs) drawRock(o, z);
+  // particles
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.col; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+  ctx.globalAlpha = 1;
+  drawPluto(z);
+  // hover highlight
+  if (hover) {
+    const ok = hover.m <= st.grip && !(hover.name === 'Haumea' && !S.up.brake);
+    ctx.strokeStyle = ok ? 'rgba(150,255,180,0.8)' : 'rgba(255,120,110,0.8)'; ctx.lineWidth = 2 / z;
+    ctx.beginPath(); ctx.arc(hover.x, hover.y, Math.max(hover.r, 10) + 8 / z, 0, 6.28); ctx.stroke();
+  }
+  // tether + aim
+  if (grabbed) {
+    const o = grabbed, w = toWorld(mouse.x, mouse.y);
+    ctx.strokeStyle = 'rgba(244,214,168,0.7)'; ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 6 / z]);
+    ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(o.x, o.y); ctx.stroke(); ctx.setLineDash([]);
+    let vx = (o.x - w.x) * 2.6, vy = (o.y - w.y) * 2.6; const s = Math.hypot(vx, vy);
+    if (s > st.fling) { vx *= st.fling / s; vy *= st.fling / s; }
+    const sp = Math.min(s, st.fling), col = sp > ESC ? '#7dffa8' : '#ffd27d';
+    ctx.strokeStyle = col; ctx.lineWidth = 3 / z; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + vx * 1.2, o.y + vy * 1.2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(w.x, w.y); ctx.stroke();
+    ctx.fillStyle = col; ctx.font = `bold ${13 / z}px system-ui`; ctx.textAlign = 'center';
+    ctx.fillText(`${Math.round(sp)}${sp > ESC ? ' · escapes!' : ' · too slow to escape'}`, o.x, o.y - o.r - 14 / z);
+  }
+  // speech bubbles (screen space)
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.font = '13px system-ui'; ctx.textAlign = 'left';
+  for (const b of bubbles) {
+    const sx = (b.obj.x - cam.x) * z + VW / 2, sy = (b.obj.y - cam.y) * z + VH / 2 - Math.max(b.obj.r, 10) * z - 18;
+    const tw = ctx.measureText(b.text).width + 16;
+    ctx.globalAlpha = Math.min(1, b.t);
+    ctx.fillStyle = 'rgba(250,250,255,0.95)'; ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy - 28, tw, 24, 8); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(sx - 6, sy - 5); ctx.lineTo(sx + 6, sy - 5); ctx.lineTo(sx, sy + 3); ctx.fill();
+    ctx.fillStyle = '#151830'; ctx.fillText(b.text, sx - tw / 2 + 8, sy - 11);
+  }
+  ctx.globalAlpha = 1;
+  drawMinimap();
+}
+function drawMinimap() {
+  const mw = 180, mh = mw * H / W, x0 = VW - mw - 14, y0 = VH - mh - 64;
+  ctx.fillStyle = 'rgba(10,12,26,0.75)'; ctx.fillRect(x0, y0, mw, mh); ctx.strokeStyle = '#2a2f58'; ctx.strokeRect(x0, y0, mw, mh);
+  const k = mw / W;
+  for (const o of objs) { ctx.fillStyle = o.special ? '#ffd88a' : '#8c90b0'; const s = o.special ? 3 : 1.5; ctx.fillRect(x0 + o.x * k - s / 2, y0 + o.y * k - s / 2, s, s); }
+  ctx.fillStyle = '#f4d6a8'; ctx.beginPath(); ctx.arc(x0 + P.x * k, y0 + P.y * k, 3.5, 0, 6.28); ctx.fill();
+  const z = zoom(); ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.strokeRect(x0 + (cam.x - VW / 2 / z) * k, y0 + (cam.y - VH / 2 / z) * k, VW / z * k, VH / z * k);
+}
+
+// ---------- HUD ----------
+let hudT = 0;
+function hud() {
+  const d = dominance(), st = stat();
+  $('domTxt').textContent = (d >= 99 ? '∞' : d.toFixed(2)) + '×';
+  $('domFill').style.width = Math.min(100, d * 100) + '%';
+  $('stats').innerHTML = `Fame <b>${S.fame} ★</b><br>Pluto mass <b>${P.m.toFixed(2)}</b><br>Swallows up to <b>${st.absorb.toFixed(3)}</b><br>Grabs up to <b>${st.grip.toFixed(2)}</b><br>Neighbors left <b>${objs.length}</b> · Comets <b>${S.comets}</b>`;
+  const nepEl = $('nep');
+  if (nep) { nepEl.innerHTML = `🔵 <b>NEPTUNE PASSING</b><br>${Math.ceil(NEP_DUR - nep.t)}s left · comets ×2`; nepEl.classList.add('warn'); }
+  else { nepEl.innerHTML = `Next Neptune pass<br><b>${Math.ceil(S.nextNep)}s</b>`; nepEl.classList.toggle('warn', S.nextNep < 10); }
+  if ($('shop').style.display === 'block') renderShop();
+}
+
+// ---------- loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+  if (!paused && S) { update(dt / 2); update(dt / 2); hudT -= dt; if (hudT <= 0) { hud(); hudT = 0.1; } }
+  render();
+  requestAnimationFrame(frame);
+}
+function setPaused(p, silent) {
+  paused = p;
+  if (!silent) $('title').style.display = p ? 'flex' : 'none';
+  if (p) save();
+}
+function start(fresh) {
+  if (fresh || !load()) newGame();
+  started = true; $('btnContinue').style.display = 'inline-block'; $('btnContinue').textContent = 'Resume';
+  setPaused(false); hud();
+}
+$('btnNew').onclick = () => { if (started && !confirm('Start over? Your current neighborhood will be lost.')) return; start(true); };
+$('btnContinue').onclick = () => { if (started) setPaused(false); else start(false); };
+$('btnKeep').onclick = () => { $('win').style.display = 'none'; setPaused(false); };
+if (localStorage.getItem(SAVE_KEY)) $('btnContinue').style.display = 'inline-block';
+setInterval(() => { if (started && !paused) save(); }, 5000);
+addEventListener('beforeunload', save);
+window.__game = { get S() { return S; }, get P() { return P; }, get objs() { return objs; }, update, dominance, stat, newGame };
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
